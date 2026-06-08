@@ -1,0 +1,498 @@
+:root {
+  color: #172033;
+  background: #f4f6fa;
+  font-family:
+    Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: #f4f6fa;
+}
+
+.login-page {
+  position: relative;
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 18% 18%, rgba(31, 79, 216, 0.16), transparent 28%),
+    radial-gradient(circle at 78% 72%, rgba(20, 184, 166, 0.14), transparent 30%),
+    linear-gradient(135deg, #f8fafc 0%, #eef3f8 42%, #e8edf5 100%);
+}
+
+.login-page::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(71, 85, 105, 0.08) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(71, 85, 105, 0.08) 1px, transparent 1px);
+  background-size: 46px 46px;
+  mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.78), rgba(0, 0, 0, 0.2));
+}
+
+.login-page::after {
+  content: "";
+  position: absolute;
+  width: 720px;
+  height: 720px;
+  right: -260px;
+  top: -260px;
+  border: 1px solid rgba(31, 79, 216, 0.12);
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 90px rgba(31, 79, 216, 0.035),
+    0 0 0 180px rgba(20, 184, 166, 0.035),
+    inset 0 0 80px rgba(255, 255, 255, 0.72);
+}
+
+.login-panel {
+  position: relative;
+  z-index: 1;
+  width: min(420px, 100%);
+  padding: 42px 38px 36px;
+  background: rgba(255, 255, 255, 0.86);
+  border: 1px solid rgba(255, 255, 255, 0.78);
+  border-radius: 8px;
+  box-shadow:
+    0 28px 70px rgba(23, 32, 51, 0.16),
+    0 1px 0 rgba(255, 255, 255, 0.9) inset;
+  backdrop-filter: blur(18px);
+}
+
+.login-brand {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 32px;
+}
+
+.login-logo {
+  width: 48px;
+  height: 48px;
+  display: grid;
+  place-items: center;
+  color: #ffffff;
+  background: #1f4fd8;
+  border-radius: 8px;
+  box-shadow: 0 12px 24px rgba(31, 79, 216, 0.22);
+}
+
+.login-brand h1 {
+  margin: 0;
+  color: #111827;
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+
+.login-form {
+  width: 100%;
+}
+
+.login-form .el-form-item {
+  margin-bottom: 20px;
+}
+
+.login-form .el-input__wrapper {
+  min-height: 46px;
+  border-radius: 8px;
+  background: #f9fafc;
+  box-shadow: 0 0 0 1px #dbe2ec inset;
+}
+
+.login-form .el-input__wrapper:hover {
+  box-shadow: 0 0 0 1px #b8c4d6 inset;
+}
+
+.login-form .el-input__wrapper.is-focus {
+  background: #ffffff;
+  box-shadow: 0 0 0 1px #1f4fd8 inset, 0 0 0 4px rgba(31, 79, 216, 0.1);
+}
+
+.login-button {
+  width: 100%;
+  height: 46px;
+  margin-top: 2px;
+  border-radius: 8px;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+
+.admin-shell {
+  min-height: 100vh;
+  background: #f4f6fa;
+}
+
+.admin-aside {
+  background: #ffffff;
+  border-right: 1px solid #e6eaf1;
+  transition: width 0.2s ease;
+}
+
+.brand {
+  height: 68px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 0 12px 0 20px;
+  color: #111827;
+  font-size: 16px;
+  font-weight: 700;
+  border-bottom: 1px solid #e6eaf1;
+  white-space: nowrap;
+}
+
+.brand-main {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.brand-mark {
+  flex: 0 0 auto;
+  width: 30px;
+  height: 30px;
+  display: inline-grid;
+  place-items: center;
+  color: #ffffff;
+  background: #1f4fd8;
+  border-radius: 7px;
+  font-size: 15px;
+}
+
+.brand-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.collapse-button {
+  flex: 0 0 auto;
+  width: 30px;
+  height: 30px;
+  color: #64748b;
+}
+
+.admin-aside.is-collapsed .brand {
+  justify-content: center;
+  padding: 0;
+}
+
+.admin-aside.is-collapsed .brand-main {
+  display: none;
+}
+
+.admin-aside.is-collapsed .side-menu {
+  padding: 12px 8px;
+}
+
+.side-menu {
+  border-right: 0;
+  padding: 12px;
+}
+
+.side-menu .el-menu-item {
+  height: 44px;
+  margin-bottom: 4px;
+  border-radius: 8px;
+  color: #4b5563;
+}
+
+.side-menu .el-menu-item.is-active {
+  color: #1f4fd8;
+  background: #eef3ff;
+  font-weight: 700;
+}
+
+.admin-header {
+  height: 68px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 24px;
+  background: rgba(255, 255, 255, 0.92);
+  border-bottom: 1px solid #e6eaf1;
+  backdrop-filter: blur(10px);
+}
+
+.header-title {
+  color: #111827;
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  color: #4b5563;
+}
+
+.admin-name {
+  min-width: 64px;
+  text-align: right;
+  font-size: 14px;
+}
+
+.admin-main {
+  padding: 22px 24px;
+}
+
+.admin-main > section {
+  padding: 18px;
+  background: #ffffff;
+  border: 1px solid #e6eaf1;
+  border-radius: 8px;
+  box-shadow: 0 12px 28px rgba(23, 32, 51, 0.04);
+}
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16px;
+  gap: 12px;
+}
+
+.toolbar-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.search-input {
+  width: 280px;
+}
+
+.status-select {
+  width: 130px;
+}
+
+.pagination-row {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 16px;
+}
+
+.full-width {
+  width: 100%;
+}
+
+.el-button {
+  border-radius: 7px;
+}
+
+.el-table {
+  --el-table-header-bg-color: #f8fafc;
+  --el-table-header-text-color: #334155;
+  --el-table-border-color: #edf1f6;
+}
+
+.table-actions {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.table-actions .el-button + .el-button {
+  margin-left: 0;
+}
+
+@media (max-width: 900px) {
+  body {
+    min-width: 0;
+  }
+
+  .login-panel {
+    padding: 34px 24px 30px;
+  }
+
+  .admin-shell {
+    display: block;
+  }
+
+  .admin-shell > .el-container {
+    display: block;
+  }
+
+  .admin-aside {
+    width: 100% !important;
+    border-right: 0;
+    border-bottom: 1px solid #e6eaf1;
+  }
+
+  .brand {
+    height: 56px;
+    padding: 0 14px;
+    font-size: 15px;
+  }
+
+  .admin-aside.is-collapsed .brand {
+    justify-content: space-between;
+    padding: 0 14px;
+  }
+
+  .admin-aside.is-collapsed .brand-main {
+    display: flex;
+  }
+
+  .admin-aside.is-collapsed .side-menu {
+    display: none;
+  }
+
+  .brand-mark {
+    width: 28px;
+    height: 28px;
+  }
+
+  .side-menu {
+    display: flex;
+    gap: 8px;
+    padding: 8px 12px 10px;
+    overflow-x: auto;
+    white-space: nowrap;
+  }
+
+  .side-menu.el-menu--collapse {
+    width: auto;
+  }
+
+  .side-menu .el-menu-item {
+    flex: 0 0 auto;
+    height: 40px;
+    margin: 0;
+    padding: 0 14px;
+  }
+
+  .admin-header {
+    height: auto;
+    min-height: 58px;
+    padding: 12px 14px;
+    gap: 10px;
+    flex-direction: row;
+  }
+
+  .header-title {
+    font-size: 17px;
+  }
+
+  .header-actions {
+    gap: 8px;
+  }
+
+  .admin-name {
+    display: none;
+  }
+
+  .admin-main {
+    padding: 12px;
+  }
+
+  .admin-main > section {
+    padding: 12px;
+    overflow: hidden;
+  }
+
+  .toolbar {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .toolbar-left {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .toolbar .el-button,
+  .toolbar-left .el-button,
+  .search-input,
+  .status-select {
+    width: 100%;
+  }
+
+  .el-table {
+    font-size: 13px;
+  }
+
+  .pagination-row {
+    justify-content: flex-start;
+    overflow-x: auto;
+    padding-bottom: 4px;
+  }
+
+  .pagination-row .el-pagination {
+    flex-wrap: nowrap;
+  }
+
+  .el-dialog {
+    width: calc(100vw - 24px) !important;
+    margin-top: 8vh !important;
+  }
+
+  .el-dialog__body {
+    padding: 14px 16px;
+  }
+
+  .el-dialog__footer {
+    padding: 10px 16px 16px;
+  }
+
+  .el-dialog .el-form-item {
+    display: block;
+  }
+
+  .el-dialog .el-form-item__label {
+    width: 100% !important;
+    justify-content: flex-start;
+    margin-bottom: 6px;
+    line-height: 22px;
+  }
+
+  .el-dialog .el-form-item__content {
+    margin-left: 0 !important;
+  }
+
+  .el-radio-group {
+    display: flex;
+    width: 100%;
+  }
+
+  .el-radio-button {
+    flex: 1;
+  }
+
+  .el-radio-button__inner {
+    width: 100%;
+  }
+}
+
+@media (max-width: 520px) {
+  .login-page {
+    padding: 16px;
+  }
+
+  .login-panel {
+    padding: 30px 20px 26px;
+  }
+
+  .login-brand h1 {
+    font-size: 22px;
+  }
+
+  .header-actions {
+    width: auto;
+    justify-content: flex-end;
+  }
+}

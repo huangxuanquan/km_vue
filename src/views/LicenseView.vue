@@ -1,0 +1,277 @@
+<template>
+  <section>
+    <div class="toolbar">
+      <div class="toolbar-left">
+        <el-input
+          v-model="query.keyword"
+          clearable
+          placeholder="搜索卡密、设备、备注"
+          :prefix-icon="Search"
+          class="search-input"
+          @keyup.enter="load"
+          @clear="load"
+        />
+        <el-select v-model="query.status" clearable placeholder="状态" class="status-select" @change="load">
+          <el-option label="未使用" value="unused" />
+          <el-option label="已绑定" value="bound" />
+          <el-option label="已过期" value="expired" />
+          <el-option label="已禁用" value="disabled" />
+        </el-select>
+        <el-button :icon="Refresh" @click="load">刷新</el-button>
+      </div>
+      <el-button type="primary" :icon="Plus" @click="openCreate">新增卡密</el-button>
+    </div>
+
+    <el-table v-loading="loading" :data="rows" border stripe>
+      <el-table-column prop="keyCode" label="卡密" min-width="190" />
+      <el-table-column label="状态" width="100">
+        <template #default="{ row }">
+          <el-tag :type="statusMap[row.runtimeStatus]?.type">
+            {{ statusMap[row.runtimeStatus]?.label || row.runtimeStatus }}
+          </el-tag>
+        </template>
+      </el-table-column>
+      <el-table-column prop="durationType" label="时长" width="100">
+        <template #default="{ row }">{{ durationText(row) }}</template>
+      </el-table-column>
+      <el-table-column prop="expiresAt" label="到期时间" min-width="170">
+        <template #default="{ row }">{{ formatTime(row.expiresAt) }}</template>
+      </el-table-column>
+      <el-table-column prop="boundDeviceId" label="绑定设备" min-width="190" show-overflow-tooltip />
+      <el-table-column prop="note" label="备注" min-width="150" show-overflow-tooltip />
+      <el-table-column label="操作" width="268">
+        <template #default="{ row }">
+          <div class="table-actions">
+            <el-button size="small" :icon="Edit" @click="openEdit(row)">编辑</el-button>
+            <el-button
+              size="small"
+              :type="row.status === 'disabled' ? 'success' : 'warning'"
+              @click="toggleStatus(row)"
+            >
+              {{ row.status === 'disabled' ? '启用' : '禁用' }}
+            </el-button>
+            <el-button size="small" :disabled="!row.boundDeviceId" @click="unbind(row)">解绑</el-button>
+            <el-button size="small" type="danger" :icon="Delete" @click="remove(row)">删除</el-button>
+          </div>
+        </template>
+      </el-table-column>
+    </el-table>
+
+    <div class="pagination-row">
+      <el-pagination
+        v-model:current-page="query.page"
+        v-model:page-size="query.pageSize"
+        :total="total"
+        :page-sizes="[10, 20, 50, 100]"
+        layout="total, sizes, prev, pager, next"
+        @size-change="load"
+        @current-change="load"
+      />
+    </div>
+
+    <el-dialog v-model="dialog.visible" :title="dialog.mode === 'create' ? '新增卡密' : '编辑卡密'" width="560px">
+      <el-form ref="formRef" :model="form" label-width="92px">
+        <el-form-item v-if="dialog.mode === 'create'" label="生成方式">
+          <el-radio-group v-model="form.generateMode">
+            <el-radio-button label="auto">自动生成</el-radio-button>
+            <el-radio-button label="manual">手动输入</el-radio-button>
+          </el-radio-group>
+        </el-form-item>
+        <el-form-item v-if="dialog.mode === 'create' && form.generateMode === 'manual'" label="卡密">
+          <el-input v-model="form.keyCode" placeholder="例如 ABCDE-12345-FGHIJ" />
+        </el-form-item>
+        <el-form-item v-if="dialog.mode === 'create' && form.generateMode === 'auto'" label="数量">
+          <el-input-number v-model="form.count" :min="1" :max="200" />
+        </el-form-item>
+        <el-form-item label="有效期">
+          <el-select v-model="form.durationType" class="full-width">
+            <el-option label="1小时" value="1h" />
+            <el-option label="1天" value="1d" />
+            <el-option label="1周" value="1w" />
+            <el-option label="半个月" value="15d" />
+            <el-option label="1个月" value="1m" />
+            <el-option label="永久（99年）" value="permanent" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="状态">
+          <el-switch v-model="form.enabled" active-text="启用" inactive-text="禁用" />
+        </el-form-item>
+        <el-form-item v-if="dialog.mode === 'edit'" label="到期时间">
+          <el-date-picker
+            v-model="form.expiresAt"
+            type="datetime"
+            value-format="YYYY-MM-DDTHH:mm:ss.sssZ"
+            class="full-width"
+          />
+        </el-form-item>
+        <el-form-item label="备注">
+          <el-input v-model="form.note" type="textarea" :rows="3" placeholder="可填写渠道、用途、购买人等" />
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="dialog.visible = false">取消</el-button>
+        <el-button type="primary" :loading="saving" @click="save">保存</el-button>
+      </template>
+    </el-dialog>
+  </section>
+</template>
+
+<script setup>
+import { onMounted, reactive, ref } from 'vue';
+import { ElMessage, ElMessageBox } from 'element-plus';
+import { Delete, Edit, Plus, Refresh, Search } from '@element-plus/icons-vue';
+import dayjs from 'dayjs';
+import api from '../api';
+
+const loading = ref(false);
+const saving = ref(false);
+const rows = ref([]);
+const total = ref(0);
+
+const query = reactive({
+  keyword: '',
+  status: '',
+  page: 1,
+  pageSize: 10
+});
+
+const dialog = reactive({
+  visible: false,
+  mode: 'create',
+  currentId: ''
+});
+
+const form = reactive({
+  generateMode: 'auto',
+  keyCode: '',
+  count: 1,
+  durationType: '1d',
+  enabled: true,
+  expiresAt: '',
+  note: ''
+});
+
+const statusMap = {
+  unused: { label: '未使用', type: 'info' },
+  bound: { label: '已绑定', type: 'success' },
+  expired: { label: '已过期', type: 'danger' },
+  disabled: { label: '已禁用', type: 'warning' },
+  deleted: { label: '已删除', type: 'danger' }
+};
+
+const durationLabels = {
+  '1h': '1小时',
+  '1d': '1天',
+  '1w': '1周',
+  '15d': '半个月',
+  '1m': '1个月',
+  permanent: '永久'
+};
+
+function formatTime(value) {
+  return value ? dayjs(value).format('YYYY-MM-DD HH:mm:ss') : '-';
+}
+
+function durationText(row) {
+  return durationLabels[row.durationType] || `${row.durationSeconds}秒`;
+}
+
+async function load() {
+  loading.value = true;
+  try {
+    const res = await api.get('/admin/licenses', { params: query });
+    rows.value = res.data.list;
+    total.value = res.data.total;
+  } catch (error) {
+    ElMessage.error(error.message);
+  } finally {
+    loading.value = false;
+  }
+}
+
+function resetForm() {
+  Object.assign(form, {
+    generateMode: 'auto',
+    keyCode: '',
+    count: 1,
+    durationType: '1d',
+    enabled: true,
+    expiresAt: '',
+    note: ''
+  });
+}
+
+function openCreate() {
+  resetForm();
+  dialog.mode = 'create';
+  dialog.currentId = '';
+  dialog.visible = true;
+}
+
+function openEdit(row) {
+  resetForm();
+  dialog.mode = 'edit';
+  dialog.currentId = row.id;
+  form.durationType = row.durationType;
+  form.enabled = row.status !== 'disabled';
+  form.expiresAt = row.expiresAt;
+  form.note = row.note || '';
+  dialog.visible = true;
+}
+
+async function save() {
+  saving.value = true;
+  try {
+    const payload = {
+      durationType: form.durationType,
+      status: form.enabled ? 'enabled' : 'disabled',
+      note: form.note
+    };
+
+    if (dialog.mode === 'create') {
+      await api.post('/admin/licenses', {
+        ...payload,
+        keyCode: form.generateMode === 'manual' ? form.keyCode : '',
+        count: form.generateMode === 'auto' ? form.count : 1
+      });
+      ElMessage.success('卡密已创建');
+    } else {
+      await api.put(`/admin/licenses/${dialog.currentId}`, {
+        ...payload,
+        expiresAt: form.expiresAt
+      });
+      ElMessage.success('卡密已更新');
+    }
+
+    dialog.visible = false;
+    load();
+  } catch (error) {
+    ElMessage.error(error.message);
+  } finally {
+    saving.value = false;
+  }
+}
+
+async function toggleStatus(row) {
+  const next = row.status === 'disabled' ? 'enable' : 'disable';
+  await api.patch(`/admin/licenses/${row.id}/${next}`);
+  ElMessage.success(next === 'enable' ? '已启用' : '已禁用');
+  load();
+}
+
+async function unbind(row) {
+  await ElMessageBox.confirm(`确定解绑卡密 ${row.keyCode} 的设备吗？`, '解绑设备', { type: 'warning' });
+  await api.patch(`/admin/licenses/${row.id}/unbind`);
+  ElMessage.success('已解绑');
+  load();
+}
+
+async function remove(row) {
+  await ElMessageBox.confirm(`确定删除卡密 ${row.keyCode} 吗？`, '删除卡密', { type: 'warning' });
+  await api.delete(`/admin/licenses/${row.id}`);
+  ElMessage.success('已删除');
+  load();
+}
+
+onMounted(load);
+</script>
