@@ -27,7 +27,7 @@
         <el-tooltip :disabled="!collapsed" content="卡密管理" placement="right">
           <el-menu-item index="/licenses">
             <el-icon><Tickets /></el-icon>
-            <span>卡密管理1</span>
+            <span>卡密管理</span>
           </el-menu-item>
         </el-tooltip>
         <el-tooltip :disabled="!collapsed" content="操作日志" placement="right">
