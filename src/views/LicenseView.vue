@@ -84,13 +84,14 @@
           <el-input-number v-model="form.count" :min="1" :max="200" />
         </el-form-item>
         <el-form-item label="有效期">
-          <el-select v-model="form.durationType" class="full-width">
+          <el-select v-model="form.durationType" class="full-width" @change="handleDurationChange">
             <el-option label="1小时" value="1h" />
             <el-option label="1天" value="1d" />
             <el-option label="1周" value="1w" />
             <el-option label="半个月" value="15d" />
             <el-option label="1个月" value="1m" />
             <el-option label="永久（99年）" value="permanent" />
+            <el-option v-if="form.durationType === 'custom'" label="自定义" value="custom" />
           </el-select>
         </el-form-item>
         <el-form-item label="状态">
@@ -100,9 +101,15 @@
           <el-date-picker
             v-model="form.expiresAt"
             type="datetime"
-            value-format="YYYY-MM-DDTHH:mm:ss.sssZ"
+            value-format="YYYY-MM-DD HH:mm:ss"
             class="full-width"
+            @change="handleExpiresAtChange"
           />
+        </el-form-item>
+        <el-form-item v-if="dialog.mode === 'edit'" label="说明">
+          <el-alert type="info" :closable="false" show-icon>
+            <template #title>修改有效期会自动计算到期时间；手动修改到期时间会保存为自定义时长。</template>
+          </el-alert>
         </el-form-item>
         <el-form-item label="备注">
           <el-input v-model="form.note" type="textarea" :rows="3" placeholder="可填写渠道、用途、购买人等" />
@@ -147,9 +154,21 @@ const form = reactive({
   count: 1,
   durationType: '1d',
   enabled: true,
+  startsAt: '',
   expiresAt: '',
+  durationChanged: false,
+  expiresAtChanged: false,
   note: ''
 });
+
+const durationSeconds = {
+  '1h': 60 * 60,
+  '1d': 24 * 60 * 60,
+  '1w': 7 * 24 * 60 * 60,
+  '15d': 15 * 24 * 60 * 60,
+  '1m': 30 * 24 * 60 * 60,
+  permanent: 99 * 365 * 24 * 60 * 60
+};
 
 const statusMap = {
   unused: { label: '未使用', type: 'info' },
@@ -165,7 +184,8 @@ const durationLabels = {
   '1w': '1周',
   '15d': '半个月',
   '1m': '1个月',
-  permanent: '永久'
+  permanent: '永久',
+  custom: '自定义'
 };
 
 function formatTime(value) {
@@ -174,6 +194,27 @@ function formatTime(value) {
 
 function durationText(row) {
   return durationLabels[row.durationType] || `${row.durationSeconds}秒`;
+}
+
+function getCustomSeconds() {
+  const base = form.startsAt ? dayjs(form.startsAt) : dayjs();
+  const end = form.expiresAt ? dayjs(form.expiresAt) : base;
+  return Math.max(end.diff(base, 'second'), 1);
+}
+
+function handleDurationChange(value) {
+  if (dialog.mode !== 'edit' || value === 'custom') return;
+  const base = form.startsAt ? dayjs(form.startsAt) : dayjs();
+  form.expiresAt = base.add(durationSeconds[value], 'second').format('YYYY-MM-DD HH:mm:ss');
+  form.durationChanged = true;
+  form.expiresAtChanged = false;
+}
+
+function handleExpiresAtChange() {
+  if (dialog.mode !== 'edit') return;
+  form.expiresAtChanged = true;
+  form.durationChanged = false;
+  form.durationType = 'custom';
 }
 
 async function load() {
@@ -196,7 +237,10 @@ function resetForm() {
     count: 1,
     durationType: '1d',
     enabled: true,
+    startsAt: '',
     expiresAt: '',
+    durationChanged: false,
+    expiresAtChanged: false,
     note: ''
   });
 }
@@ -212,9 +256,10 @@ function openEdit(row) {
   resetForm();
   dialog.mode = 'edit';
   dialog.currentId = row.id;
-  form.durationType = row.durationType;
+  form.durationType = row.durationType || 'custom';
   form.enabled = row.status !== 'disabled';
-  form.expiresAt = row.expiresAt;
+  form.startsAt = row.startsAt;
+  form.expiresAt = formatTime(row.expiresAt);
   form.note = row.note || '';
   dialog.visible = true;
 }
@@ -223,7 +268,6 @@ async function save() {
   saving.value = true;
   try {
     const payload = {
-      durationType: form.durationType,
       status: form.enabled ? 'enabled' : 'disabled',
       note: form.note
     };
@@ -231,15 +275,22 @@ async function save() {
     if (dialog.mode === 'create') {
       await api.post('/admin/licenses', {
         ...payload,
+        durationType: form.durationType,
         keyCode: form.generateMode === 'manual' ? form.keyCode : '',
         count: form.generateMode === 'auto' ? form.count : 1
       });
       ElMessage.success('卡密已创建');
     } else {
-      await api.put(`/admin/licenses/${dialog.currentId}`, {
-        ...payload,
-        expiresAt: form.expiresAt
-      });
+      if (form.durationChanged) {
+        payload.durationType = form.durationType;
+        payload.expiresAt = form.expiresAt;
+      }
+      if (form.expiresAtChanged) {
+        payload.durationType = 'custom';
+        payload.customSeconds = getCustomSeconds();
+        payload.expiresAt = form.expiresAt;
+      }
+      await api.put(`/admin/licenses/${dialog.currentId}`, payload);
       ElMessage.success('卡密已更新');
     }
 
