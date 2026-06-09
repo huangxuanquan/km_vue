@@ -21,8 +21,18 @@
       </el-table-column>
       <el-table-column prop="action" label="动作" width="160" />
       <el-table-column prop="keyCode" label="卡密" min-width="190" />
-      <el-table-column prop="deviceId" label="设备" min-width="180" show-overflow-tooltip />
-      <el-table-column prop="message" label="说明" min-width="220" show-overflow-tooltip />
+      <el-table-column
+        prop="deviceId"
+        label="设备"
+        min-width="180"
+        show-overflow-tooltip
+      />
+      <el-table-column
+        prop="message"
+        label="说明"
+        min-width="220"
+        show-overflow-tooltip
+      />
       <el-table-column prop="ip" label="IP" width="140" />
     </el-table>
 
@@ -41,29 +51,29 @@
 </template>
 
 <script setup>
-import { onMounted, reactive, ref } from 'vue';
-import { ElMessage } from 'element-plus';
-import { Refresh, Search } from '@element-plus/icons-vue';
-import dayjs from 'dayjs';
-import api from '../api';
+import { onMounted, reactive, ref } from "vue";
+import { ElMessage } from "element-plus";
+import { Refresh, Search } from "@element-plus/icons-vue";
+import dayjs from "dayjs";
+import api from "../api";
 
 const loading = ref(false);
 const rows = ref([]);
 const total = ref(0);
 const query = reactive({
-  keyword: '',
+  keyword: "",
   page: 1,
-  pageSize: 20
+  pageSize: 20,
 });
 
 function formatTime(value) {
-  return value ? dayjs(value).format('YYYY-MM-DD HH:mm:ss') : '-';
+  return value ? dayjs(value).format("YYYY-MM-DD HH:mm:ss") : "-";
 }
 
 async function load() {
   loading.value = true;
   try {
-    const res = await api.get('/admin/licenses/logs', { params: query });
+    const res = await api.get("/admin/licenses/logs", { params: query });
     rows.value = res.data.list;
     total.value = res.data.total;
   } catch (error) {
