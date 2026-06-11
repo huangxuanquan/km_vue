@@ -128,8 +128,13 @@ body {
 }
 
 .admin-shell {
-  min-height: 100vh;
+  height: 100vh;
+  overflow: hidden;
   background: #f4f6fa;
+}
+
+.admin-shell > .el-container:nth-child(2) {
+  overflow: hidden;
 }
 
 .admin-aside {
@@ -246,7 +251,10 @@ body {
 }
 
 .admin-main {
+  flex: 1;
+  min-height: 0;
   padding: 22px 24px;
+  overflow-y: auto;
 }
 
 .admin-main > section {
@@ -321,6 +329,13 @@ body {
 
   .admin-shell {
     display: block;
+    height: auto;
+    min-height: 100vh;
+    overflow: visible;
+  }
+
+  .admin-shell > .el-container:nth-child(2) {
+    overflow: visible;
   }
 
   .admin-shell > .el-container {
@@ -397,7 +412,10 @@ body {
   }
 
   .admin-main {
+    flex: none;
+    min-height: auto;
     padding: 12px;
+    overflow-y: visible;
   }
 
   .admin-main > section {
