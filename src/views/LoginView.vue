@@ -1,11 +1,24 @@
 <template>
   <main class="login-page">
+    <div class="login-intro">
+      <div class="login-intro__eyebrow">KEYMATE CONSOLE</div>
+      <h2>让授权管理<br />清晰而可靠。</h2>
+      <p>从创建卡密到设备绑定，在一个安静、专注的工作台里完成。</p>
+      <div class="login-intro__meta">
+        <span>安全验证</span>
+        <span>设备绑定</span>
+        <span>实时记录</span>
+      </div>
+    </div>
     <section class="login-panel">
       <div class="login-brand">
         <div class="login-logo">
           <el-icon><Key /></el-icon>
         </div>
-        <h1>遗弃后台管理系统</h1>
+        <div>
+          <span>欢迎回来</span>
+          <h1>登录管理后台</h1>
+        </div>
       </div>
 
       <el-form ref="formRef" :model="form" :rules="rules" size="large" class="login-form" @keyup.enter="submit">
@@ -22,9 +35,10 @@
           />
         </el-form-item>
         <el-button type="primary" size="large" class="login-button" :loading="loading" @click="submit">
-          登录
+          登录工作台
         </el-button>
       </el-form>
+      <p class="login-footnote">仅限授权管理员访问</p>
     </section>
   </main>
 </template>

@@ -7,8 +7,11 @@
     >
       <div class="brand">
         <div class="brand-main">
-          <span class="brand-mark">弃</span>
-          <span v-show="!collapsed" class="brand-text">遗弃后台管理系统</span>
+          <span class="brand-mark"><Key /></span>
+          <span v-show="!collapsed" class="brand-copy">
+            <strong>KEYMATE</strong>
+            <small>License Console</small>
+          </span>
         </div>
         <el-button
           class="collapse-button"
@@ -41,10 +44,16 @@
 
     <el-container>
       <el-header class="admin-header">
-        <div class="header-title">{{ title }}</div>
+        <div class="header-heading">
+          <div class="header-title">{{ title }}</div>
+          <div class="header-subtitle">{{ subtitle }}</div>
+        </div>
         <div class="header-actions">
-          <span class="admin-name">{{ admin?.username || "admin" }}</span>
-          <el-button :icon="SwitchButton" @click="logout">退出</el-button>
+          <div class="admin-profile">
+            <span class="admin-avatar">{{ adminInitial }}</span>
+            <span class="admin-name">{{ admin?.username || "admin" }}</span>
+          </div>
+          <el-button class="logout-button" text :icon="SwitchButton" @click="logout">退出</el-button>
         </div>
       </el-header>
       <el-main class="admin-main">
@@ -61,6 +70,7 @@ import {
   Document,
   Expand,
   Fold,
+  Key,
   SwitchButton,
   Tickets,
 } from "@element-plus/icons-vue";
@@ -74,6 +84,13 @@ const title = computed(() => {
   if (route.path.startsWith("/logs")) return "操作日志";
   return "卡密管理";
 });
+
+const subtitle = computed(() => {
+  if (route.path.startsWith("/logs")) return "查看验证、绑定与后台操作记录";
+  return "创建、分发并管理应用授权";
+});
+
+const adminInitial = computed(() => String(admin?.username || "A").slice(0, 1).toUpperCase());
 
 function toggleCollapsed() {
   collapsed.value = !collapsed.value;

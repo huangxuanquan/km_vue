@@ -1,5 +1,13 @@
 <template>
-  <section>
+  <section class="page-section">
+    <div class="content-panel">
+      <div class="panel-heading">
+        <div>
+          <h2>活动记录</h2>
+          <p>追踪每一次授权验证、设备绑定与管理操作</p>
+        </div>
+        <span class="record-count">{{ total }} 条记录</span>
+      </div>
     <div class="toolbar">
       <div class="toolbar-left">
         <el-input
@@ -11,16 +19,24 @@
           @keyup.enter="load"
           @clear="load"
         />
-        <el-button :icon="Refresh" @click="load">刷新</el-button>
+        <el-button class="icon-action" :icon="Refresh" @click="load">刷新</el-button>
       </div>
     </div>
 
-    <el-table v-loading="loading" :data="rows" border stripe>
+    <el-table v-loading="loading" :data="rows">
       <el-table-column prop="createdAt" label="时间" width="170">
         <template #default="{ row }">{{ formatTime(row.createdAt) }}</template>
       </el-table-column>
-      <el-table-column prop="action" label="动作" width="160" />
-      <el-table-column prop="keyCode" label="卡密" min-width="190" />
+      <el-table-column prop="action" label="动作" width="160">
+        <template #default="{ row }">
+          <span class="action-pill">{{ actionText(row.action) }}</span>
+        </template>
+      </el-table-column>
+      <el-table-column prop="keyCode" label="卡密" min-width="200">
+        <template #default="{ row }">
+          <span class="license-code">{{ row.keyCode || '-' }}</span>
+        </template>
+      </el-table-column>
       <el-table-column
         prop="deviceId"
         label="设备"
@@ -47,6 +63,7 @@
         @current-change="load"
       />
     </div>
+    </div>
   </section>
 </template>
 
@@ -68,6 +85,23 @@ const query = reactive({
 
 function formatTime(value) {
   return value ? dayjs(value).format("YYYY-MM-DD HH:mm:ss") : "-";
+}
+
+const actionLabels = {
+  admin_create: "创建卡密",
+  admin_update: "编辑卡密",
+  admin_enable: "启用卡密",
+  admin_disable: "禁用卡密",
+  admin_unbind: "解绑设备",
+  admin_delete: "删除卡密",
+  app_verify_success: "验证成功",
+  app_verify_fail: "验证失败",
+  weiyan_login_success: "登录成功",
+  weiyan_login_fail: "登录失败",
+};
+
+function actionText(value) {
+  return actionLabels[value] || value;
 }
 
 async function load() {
