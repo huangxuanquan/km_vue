@@ -12,7 +12,7 @@
           @clear="load"
         />
         <el-select v-model="query.status" clearable placeholder="状态" class="status-select" @change="load">
-          <el-option label="未使用" value="unused" />
+          <el-option label="未绑定" value="unused" />
           <el-option label="已绑定" value="bound" />
           <el-option label="已过期" value="expired" />
           <el-option label="已禁用" value="disabled" />
@@ -24,20 +24,41 @@
 
     <el-table v-loading="loading" :data="rows" border stripe>
       <el-table-column prop="keyCode" label="卡密" min-width="190" />
-      <el-table-column label="状态" width="100">
+      <el-table-column label="状态" width="110">
         <template #default="{ row }">
-          <el-tag :type="statusMap[row.runtimeStatus]?.type">
-            {{ statusMap[row.runtimeStatus]?.label || row.runtimeStatus }}
+          <el-tag :type="displayStatus(row).type" effect="light" round>
+            {{ displayStatus(row).label }}
           </el-tag>
         </template>
       </el-table-column>
-      <el-table-column prop="durationType" label="时长" width="100">
+      <el-table-column prop="durationType" label="有效时长" width="110">
         <template #default="{ row }">{{ durationText(row) }}</template>
       </el-table-column>
-      <el-table-column prop="expiresAt" label="到期时间" min-width="170">
-        <template #default="{ row }">{{ formatTime(row.expiresAt) }}</template>
+      <el-table-column prop="expiresAt" label="实际到期时间" min-width="220">
+        <template #default="{ row }">
+          <div v-if="!row.boundAt" class="timing-cell timing-cell--pending">
+            <span class="timing-cell__primary">尚未产生实际到期时间</span>
+            <span class="timing-cell__secondary">首次绑定时间 + {{ durationText(row) }}</span>
+          </div>
+          <div v-else class="timing-cell">
+            <span class="timing-cell__primary">到期：{{ formatTime(row.expiresAt) }}</span>
+            <span class="timing-cell__secondary">首次绑定：{{ formatTime(row.boundAt) }}</span>
+            <span
+              class="timing-cell__remaining"
+              :class="{ 'timing-cell__remaining--expired': isExpired(row) }"
+            >
+              {{ remainingText(row) }}
+            </span>
+          </div>
+        </template>
       </el-table-column>
-      <el-table-column prop="boundDeviceId" label="绑定设备" min-width="190" show-overflow-tooltip />
+      <el-table-column prop="boundDeviceId" label="绑定设备" min-width="190">
+        <template #default="{ row }">
+          <el-text v-if="row.boundDeviceId" truncated>{{ row.boundDeviceId }}</el-text>
+          <span v-else-if="row.boundAt" class="device-state device-state--unbound">已解绑，计时继续</span>
+          <span v-else class="device-state">等待首次绑定</span>
+        </template>
+      </el-table-column>
       <el-table-column prop="note" label="备注" min-width="150" show-overflow-tooltip />
       <el-table-column label="操作" width="268">
         <template #default="{ row }">
@@ -83,7 +104,7 @@
         <el-form-item v-if="dialog.mode === 'create' && form.generateMode === 'auto'" label="数量">
           <el-input-number v-model="form.count" :min="1" :max="200" />
         </el-form-item>
-        <el-form-item label="有效期">
+        <el-form-item label="有效时长">
           <el-select v-model="form.durationType" class="full-width" @change="handleDurationChange">
             <el-option label="1小时" value="1h" />
             <el-option label="1天" value="1d" />
@@ -93,22 +114,33 @@
             <el-option label="永久（99年）" value="permanent" />
             <el-option v-if="form.durationType === 'custom'" label="自定义" value="custom" />
           </el-select>
+          <div v-if="dialog.mode === 'create'" class="form-tip">
+            卡密创建后不会立即消耗有效期，用户首次绑定设备时才开始计时。
+          </div>
         </el-form-item>
         <el-form-item label="状态">
           <el-switch v-model="form.enabled" active-text="启用" inactive-text="禁用" />
         </el-form-item>
-        <el-form-item v-if="dialog.mode === 'edit'" label="到期时间">
+        <el-form-item v-if="dialog.mode === 'edit'" label="实际到期">
           <el-date-picker
             v-model="form.expiresAt"
             type="datetime"
             value-format="YYYY-MM-DD HH:mm:ss"
             class="full-width"
+            :disabled="!form.startsAt"
+            :placeholder="form.startsAt ? '请选择到期时间' : '首次绑定后自动生成'"
             @change="handleExpiresAtChange"
           />
         </el-form-item>
         <el-form-item v-if="dialog.mode === 'edit'" label="说明">
           <el-alert type="info" :closable="false" show-icon>
-            <template #title>修改有效期会自动计算到期时间；手动修改到期时间会保存为自定义时长。</template>
+            <template #title>
+              {{
+                form.startsAt
+                  ? `实际到期时间由首次绑定时间加有效时长计算；解绑不会暂停或重置。`
+                  : `当前没有实际到期时间，首次绑定时将按所选有效时长自动生成。`
+              }}
+            </template>
           </el-alert>
         </el-form-item>
         <el-form-item label="备注">
@@ -124,7 +156,7 @@
 </template>
 
 <script setup>
-import { onMounted, reactive, ref } from 'vue';
+import { onBeforeUnmount, onMounted, reactive, ref } from 'vue';
 import { ElMessage, ElMessageBox } from 'element-plus';
 import { Delete, Edit, Plus, Refresh, Search } from '@element-plus/icons-vue';
 import dayjs from 'dayjs';
@@ -134,6 +166,8 @@ const loading = ref(false);
 const saving = ref(false);
 const rows = ref([]);
 const total = ref(0);
+const now = ref(Date.now());
+let clockTimer;
 
 const query = reactive({
   keyword: '',
@@ -171,12 +205,22 @@ const durationSeconds = {
 };
 
 const statusMap = {
-  unused: { label: '未使用', type: 'info' },
+  unused: { label: '待激活', type: 'info' },
   bound: { label: '已绑定', type: 'success' },
   expired: { label: '已过期', type: 'danger' },
   disabled: { label: '已禁用', type: 'warning' },
   deleted: { label: '已删除', type: 'danger' }
 };
+
+function displayStatus(row) {
+  if (row.runtimeStatus !== 'disabled' && row.runtimeStatus !== 'deleted' && isExpired(row)) {
+    return statusMap.expired;
+  }
+  if (row.runtimeStatus === 'unused' && row.boundAt) {
+    return { label: '已解绑', type: 'warning' };
+  }
+  return statusMap[row.runtimeStatus] || { label: row.runtimeStatus, type: 'info' };
+}
 
 const durationLabels = {
   '1h': '1小时',
@@ -194,6 +238,27 @@ function formatTime(value) {
 
 function durationText(row) {
   return durationLabels[row.durationType] || `${row.durationSeconds}秒`;
+}
+
+function isExpired(row) {
+  return Boolean(row.expiresAt && now.value >= dayjs(row.expiresAt).valueOf());
+}
+
+function remainingText(row) {
+  if (!row.expiresAt) return '';
+  if (row.isPermanent) return '长期有效';
+
+  const remainingSeconds = Math.floor((dayjs(row.expiresAt).valueOf() - now.value) / 1000);
+  if (remainingSeconds <= 0) return '已到期';
+
+  const days = Math.floor(remainingSeconds / 86400);
+  const hours = Math.floor((remainingSeconds % 86400) / 3600);
+  const minutes = Math.floor((remainingSeconds % 3600) / 60);
+  const seconds = remainingSeconds % 60;
+
+  if (days > 0) return `剩余 ${days}天 ${hours}小时 ${minutes}分`;
+  if (hours > 0) return `剩余 ${hours}小时 ${minutes}分 ${seconds}秒`;
+  return `剩余 ${minutes}分 ${seconds}秒`;
 }
 
 function getCustomSeconds() {
@@ -283,7 +348,6 @@ async function save() {
     } else {
       if (form.durationChanged) {
         payload.durationType = form.durationType;
-        payload.expiresAt = form.expiresAt;
       }
       if (form.expiresAtChanged) {
         payload.durationType = 'custom';
@@ -311,7 +375,11 @@ async function toggleStatus(row) {
 }
 
 async function unbind(row) {
-  await ElMessageBox.confirm(`确定解绑卡密 ${row.keyCode} 的设备吗？`, '解绑设备', { type: 'warning' });
+  await ElMessageBox.confirm(
+    `确定解绑卡密 ${row.keyCode} 的设备吗？解绑后有效期仍会继续倒计时。`,
+    '解绑设备',
+    { type: 'warning', confirmButtonText: '确认解绑' }
+  );
   await api.patch(`/admin/licenses/${row.id}/unbind`);
   ElMessage.success('已解绑');
   load();
@@ -324,5 +392,58 @@ async function remove(row) {
   load();
 }
 
-onMounted(load);
+onMounted(() => {
+  load();
+  clockTimer = window.setInterval(() => {
+    now.value = Date.now();
+  }, 1000);
+});
+
+onBeforeUnmount(() => {
+  window.clearInterval(clockTimer);
+});
 </script>
+
+<style scoped>
+.timing-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  line-height: 1.35;
+}
+
+.timing-cell__primary {
+  color: var(--el-text-color-primary);
+  font-weight: 500;
+}
+
+.timing-cell__secondary,
+.device-state,
+.form-tip {
+  color: var(--el-text-color-secondary);
+  font-size: 12px;
+}
+
+.timing-cell__remaining {
+  color: var(--el-color-success);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.timing-cell__remaining--expired {
+  color: var(--el-color-danger);
+}
+
+.timing-cell--pending .timing-cell__primary {
+  color: var(--el-color-primary);
+}
+
+.device-state--unbound {
+  color: var(--el-color-warning);
+}
+
+.form-tip {
+  margin-top: 7px;
+  line-height: 1.5;
+}
+</style>
