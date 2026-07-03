@@ -54,14 +54,6 @@
         >
           登录工作台
         </el-button>
-        <el-button
-          type="primary"
-          size="large"
-          class="login-button"
-          @click="handleJump"
-        >
-          跳转
-        </el-button>
       </el-form>
       <p class="login-footnote">仅限授权管理员访问</p>
     </section>
@@ -103,11 +95,5 @@ async function submit() {
   } finally {
     loading.value = false;
   }
-}
-function handleJump() {
-  window.open(
-    "alipays://platformapi/startapp?appId=20000067&url=https://qr.95516.com/14293300/D0625a5196c3e7c134d37da947fc5f3c956eb395e6955b0d79ccf1e61a9c63d225e",
-    "_blank"
-  );
 }
 </script>
