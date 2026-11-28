@@ -2,6 +2,7 @@ import { createRouter, createWebHashHistory } from 'vue-router';
 import LoginView from './views/LoginView.vue';
 import AdminLayout from './views/AdminLayout.vue';
 import LicenseView from './views/LicenseView.vue';
+import PcLicenseView from './views/PcLicenseView.vue';
 import LogView from './views/LogView.vue';
 
 const router = createRouter({
@@ -14,6 +15,7 @@ const router = createRouter({
       children: [
         { path: '', redirect: '/licenses' },
         { path: 'licenses', component: LicenseView },
+        { path: 'pc-licenses', component: PcLicenseView },
         { path: 'logs', component: LogView }
       ]
     }

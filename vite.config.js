@@ -8,7 +8,7 @@ export default defineConfig({
     // target: "http://localhost:3001", //线下
     proxy: {
       "/api": {
-        target: "http://43.136.51.102",
+        target: "http://localhost:3001",
         changeOrigin: true,
       },
     },

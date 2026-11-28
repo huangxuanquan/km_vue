@@ -19,6 +19,17 @@
           @keyup.enter="load"
           @clear="load"
         />
+        <el-select
+          v-model="query.category"
+          clearable
+          placeholder="类型"
+          class="type-select"
+          @change="resetAndLoad"
+        >
+          <el-option label="通用卡密" value="common" />
+          <el-option label="抖音" value="douyin" />
+          <el-option label="微信" value="wechat" />
+        </el-select>
         <el-button class="icon-action" :icon="Refresh" @click="load">刷新</el-button>
       </div>
     </div>
@@ -26,6 +37,13 @@
     <el-table v-loading="loading" :data="rows">
       <el-table-column prop="createdAt" label="时间" width="170">
         <template #default="{ row }">{{ formatTime(row.createdAt) }}</template>
+      </el-table-column>
+      <el-table-column label="类型" width="100">
+        <template #default="{ row }">
+          <el-tag :type="categoryTagType(row.category)" effect="light" round>
+            {{ categoryText(row.category) }}
+          </el-tag>
+        </template>
       </el-table-column>
       <el-table-column prop="action" label="动作" width="160">
         <template #default="{ row }">
@@ -79,9 +97,30 @@ const rows = ref([]);
 const total = ref(0);
 const query = reactive({
   keyword: "",
+  category: "",
   page: 1,
   pageSize: 20,
 });
+
+const categoryLabels = {
+  douyin: "抖音",
+  wechat: "微信",
+};
+
+function categoryText(value) {
+  return categoryLabels[value] || "通用";
+}
+
+function categoryTagType(value) {
+  if (value === "douyin") return "danger";
+  if (value === "wechat") return "success";
+  return "info";
+}
+
+function resetAndLoad() {
+  query.page = 1;
+  load();
+}
 
 function formatTime(value) {
   return value ? dayjs(value).format("YYYY-MM-DD HH:mm:ss") : "-";
@@ -119,3 +158,9 @@ async function load() {
 
 onMounted(load);
 </script>
+
+<style scoped>
+.type-select {
+  width: 120px;
+}
+</style>

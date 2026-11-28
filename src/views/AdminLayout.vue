@@ -33,6 +33,12 @@
             <span>卡密管理</span>
           </el-menu-item>
         </el-tooltip>
+        <el-tooltip :disabled="!collapsed" content="PC卡密管理" placement="right">
+          <el-menu-item index="/pc-licenses">
+            <el-icon><PriceTag /></el-icon>
+            <span>PC卡密管理</span>
+          </el-menu-item>
+        </el-tooltip>
         <el-tooltip :disabled="!collapsed" content="操作日志" placement="right">
           <el-menu-item index="/logs">
             <el-icon><Document /></el-icon>
@@ -71,6 +77,7 @@ import {
   Expand,
   Fold,
   Key,
+  PriceTag,
   SwitchButton,
   Tickets,
 } from "@element-plus/icons-vue";
@@ -82,11 +89,14 @@ const admin = JSON.parse(localStorage.getItem("km_admin") || "{}");
 
 const title = computed(() => {
   if (route.path.startsWith("/logs")) return "操作日志";
+  if (route.path.startsWith("/pc-licenses")) return "PC卡密管理";
   return "卡密管理";
 });
 
 const subtitle = computed(() => {
   if (route.path.startsWith("/logs")) return "查看验证、绑定与后台操作记录";
+  if (route.path.startsWith("/pc-licenses"))
+    return "管理抖音 / 微信客户端专用授权";
   return "创建、分发并管理应用授权";
 });
 
